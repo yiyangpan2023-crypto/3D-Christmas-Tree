@@ -1,13 +1,5 @@
-export const PHOTOS = [
-  { id: 'memory-01', src: '/photos/new/0_IMG_7977.jpeg', category: 'christmas', title: '冬夜星光记忆 · 01', kicker: '璀璨 · 珍藏', description: '在极光与暖灯交织的冬夜里，定格最温柔的一瞬。', downloadName: 'wonderland-photo-01.jpg', portrait: true },
-  { id: 'memory-02', src: '/photos/new/1_IMG_7978.jpeg', category: 'christmas', title: '冬夜星光记忆 · 02', kicker: '温暖 · 陪伴', description: '千万盏微小的圣诞灯火，都为你点亮此刻的笑意。', downloadName: 'wonderland-photo-02.jpg', portrait: true },
-  { id: 'memory-03', src: '/photos/new/2_IMG_7981.jpeg', category: 'christmas', title: '冬夜星光记忆 · 03', kicker: '雪夜 · 浪漫', description: '细雪轻轻落下，把美好的瞬间收藏进金色画框。', downloadName: 'wonderland-photo-03.jpg', portrait: true },
-  { id: 'memory-04', src: '/photos/new/3_IMG_7980.jpeg', category: 'christmas', title: '冬夜星光记忆 · 04', kicker: '星辰 · 心愿', description: '抬头是流动的北极光，身边是最值得珍惜的时光。', downloadName: 'wonderland-photo-04.jpg', portrait: true },
-  { id: 'memory-05', src: '/photos/new/4_IMG_7979.jpeg', category: 'nature', title: '冬夜星光记忆 · 05', kicker: '光影 · 留念', description: '暖金光晕与冬夜蓝调交错，帧帧皆如电影画面。', downloadName: 'wonderland-photo-05.jpg', portrait: true },
-  { id: 'memory-06', src: '/photos/new/5_IMG_7984.jpeg', category: 'nature', title: '冬夜星光记忆 · 06', kicker: '冬日 · 序章', description: '将这一刻的温度封存，留待每个冬天反复翻阅。', downloadName: 'wonderland-photo-06.jpg', portrait: true },
-  { id: 'memory-07', src: '/photos/new/6_IMG_7983.jpeg', category: 'nature', title: '冬夜星光记忆 · 07', kicker: '极光 · 奇境', description: '沿着圣诞树的星河轨迹，走进只属于我们的冬夜童话。', downloadName: 'wonderland-photo-07.jpg', portrait: true },
-  { id: 'memory-08', src: '/photos/new/7_IMG_7982.jpeg', category: 'nature', title: '冬夜星光记忆 · 08', kicker: '岁末 · 欢喜', description: '愿所有温柔与幸运，都在这个圣诞夜如期而至。', downloadName: 'wonderland-photo-08.jpg', portrait: true },
-];
+import { PHOTOS } from './private-album.js';
+export { PHOTOS };
 
 export function createGallery({ onCapture, onOpen, onClose, onItemsChange, onViewerChange, onReturnToTree }) {
   const gallery = document.getElementById('gallery');
