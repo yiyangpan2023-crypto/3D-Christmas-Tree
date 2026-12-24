@@ -30,6 +30,10 @@ export async function unlockAlbum(secret) {
   const titlesPack=new Uint8Array(await titleResponse.arrayBuffer());
   const titlesPlain=await crypto.subtle.decrypt({name:'AES-GCM',iv:titlesPack.slice(0,12),additionalData:enc.encode('Christmas 2026 title overrides')},key,titlesPack.slice(12));
   const titles=JSON.parse(new TextDecoder().decode(titlesPlain));for(const photo of data.photos) if(titles[photo.id])photo.title=titles[photo.id];
+  const coverResponse=await fetch(new URL('album/cover-v2',document.baseURI),{cache:'no-cache'});if(!coverResponse.ok)throw new Error('封面加载失败');
+  const coverPack=new Uint8Array(await coverResponse.arrayBuffer());
+  const coverBytes=await crypto.subtle.decrypt({name:'AES-GCM',iv:coverPack.slice(0,12),additionalData:enc.encode('Christmas 2026 cover v2')},key,coverPack.slice(12));
+  URL.revokeObjectURL(data.cover);data.cover=URL.createObjectURL(new Blob([coverBytes],{type:'image/jpeg'}));
   PHOTOS.splice(0,PHOTOS.length,...data.photos.map(({jpeg,...item})=>({...item,src:URL.createObjectURL(new Blob([decode64(jpeg)],{type:'image/jpeg'}))})));
   return data;
 }
