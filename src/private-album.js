@@ -1,6 +1,7 @@
 // Photos, captions and the custom letter are encrypted before publication.
 export const PHOTOS = [];
-const label = new TextEncoder().encode('Christmas 2026');
+const enc = new TextEncoder();
+const label = enc.encode('Christmas 2026');
 function decode64(s) { const normal=s.replace(/-/g,'+').replace(/_/g,'/'); return Uint8Array.from(atob(normal.padEnd(Math.ceil(normal.length/4)*4,'=')), c=>c.charCodeAt(0)); }
 export async function unlockAlbum(secret) {
   if(!/^[A-Za-z0-9_-]{43}$/.test(secret||'')) throw new Error('请使用完整的专属链接');
@@ -12,6 +13,19 @@ export async function unlockAlbum(secret) {
   const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:pack.slice(0,12),additionalData:label},key,pack.slice(12));
   const data=JSON.parse(new TextDecoder().decode(plain));
   if(!Array.isArray(data.photos)||data.photos.length!==27) throw new Error('相册数据不完整');
+  const revisionFiles=Array.from({length:4},(_,i)=>new URL(`album/revision-${String(i).padStart(2,'0')}`,document.baseURI));
+  const revisionChunks=await Promise.all(revisionFiles.map(async url=>{const r=await fetch(url,{cache:'no-cache'});if(!r.ok)throw new Error('专属礼物加载失败');return new Uint8Array(await r.arrayBuffer());}));
+  const revisionPack=new Uint8Array(revisionChunks.reduce((n,c)=>n+c.length,0));let q=0;for(const c of revisionChunks){revisionPack.set(c,q);q+=c.length;}
+  const revisionPlain=await crypto.subtle.decrypt({name:'AES-GCM',iv:revisionPack.slice(0,12),additionalData:enc.encode('Christmas 2026 revision 2')},key,revisionPack.slice(12));
+  const revision=JSON.parse(new TextDecoder().decode(revisionPlain));
+  data.photos.push(...revision.extraPhotos);
+  const end=32;
+  const extras=await Promise.all(Array.from({length:end-30},(_,i)=>i+31).map(async n=>{
+    const r=await fetch(new URL(`album/extra-${n}`,document.baseURI),{cache:'no-cache'});if(!r.ok)throw new Error('回忆照片加载失败');
+    const pack=new Uint8Array(await r.arrayBuffer());
+    const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:pack.slice(0,12),additionalData:enc.encode(`Christmas 2026 extra ${n}`)},key,pack.slice(12));
+    return JSON.parse(new TextDecoder().decode(plain));
+  }));data.photos.push(...extras);Object.assign(data,{heading:revision.heading,salutation:revision.salutation,letter:revision.letter,sign:revision.sign,signline:revision.signline,cover:URL.createObjectURL(new Blob([decode64(revision.cover)],{type:'image/webp'}))});
   PHOTOS.splice(0,PHOTOS.length,...data.photos.map(({jpeg,...item})=>({...item,src:URL.createObjectURL(new Blob([decode64(jpeg)],{type:'image/jpeg'}))})));
   return data;
 }

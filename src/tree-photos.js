@@ -3,7 +3,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { DURATION, TAU, damp, makeGlowTexture } from './utils.js';
 import { treeRadiusAt } from './tree.js';
 
-const MAX_FRAMES = 10;
+const MIN_FRAMES = 30;
 const FRAME_ASPECT = 3 / 4;
 const GALLERY_CENTER_ANGLE = 0.88;
 const GALLERY_RADIUS = 7.2;
@@ -272,12 +272,23 @@ export function createTreePhotos(scene, initialItems, { onTextureLoad, textures,
   let focusSlot = 0;
   let focusSlotSmooth = 0;
 
-  const layout = [
-    [-0.78, 3.3], [0, 3.08], [0.78, 3.3],
-    [-0.58, 5.28], [0.58, 5.28],
-    [-0.36, 7.08], [0.36, 7.08], [0, 8.55],
-    [-0.82, 5.15], [0.82, 5.15],
-  ];
+  const MAX_FRAMES = Math.max(MIN_FRAMES, initialItems.length);
+  // Every photo gets its own tree ornament, distributed on staggered rings.
+  const lower = Math.round(MAX_FRAMES * .33), middle = Math.round(MAX_FRAMES * .30), upper = Math.round(MAX_FRAMES * .23);
+  const rings = [[lower,2.65],[middle,4.42],[upper,6.17],[MAX_FRAMES-lower-middle-upper,7.93]];
+  const layout = rings.flatMap(([n,y],row)=>Array.from({length:n},(_,i)=>[TAU*(i+(row%2)*.5)/n,y]));
+  // The larger heart uses evenly spaced arc-length slots rather than repeating the old ten.
+  function fullHeartSlots(n){
+    const points=Array.from({length:601},(_,i)=>sampleHeartPoint(i*TAU/600,.40,.335,0));
+    const lengths=[0];for(let i=1;i<points.length;i++) lengths.push(lengths[i-1]+points[i].distanceTo(points[i-1]));
+    return Array.from({length:n},(_,i)=>{
+      const target=(i+.5)*lengths.at(-1)/n;
+      const j=Math.max(1,lengths.findIndex(v=>v>=target));
+      const p=points[j-1].clone().lerp(points[j],(target-lengths[j-1])/(lengths[j]-lengths[j-1]));
+      return {x:p.x,y:p.y,z:.12,yaw:-p.x*.028,roll:0,scale:Math.min(.75,17/n)};
+    });
+  }
+  const expandedHeart=fullHeartSlots(MAX_FRAMES);
 
   for (let index = 0; index < MAX_FRAMES; index += 1) {
     const group = new THREE.Group();
@@ -378,6 +389,9 @@ export function createTreePhotos(scene, initialItems, { onTextureLoad, textures,
       texture.minFilter = THREE.LinearMipmapLinearFilter;
       texture.magFilter = THREE.LinearFilter;
       texture.generateMipmaps = true;
+      // Keep the full original in the viewer; limit GPU thumbnails for thirty ornaments.
+      const im=texture.image, ratio=Math.min(1,640/Math.max(im.width,im.height));
+      if(ratio<1){const canvas=document.createElement('canvas');canvas.width=Math.round(im.width*ratio);canvas.height=Math.round(im.height*ratio);canvas.getContext('2d').drawImage(im,0,0,canvas.width,canvas.height);texture.image=canvas;}
       coverTexture(texture);
       data.photo.material.map = texture;
       data.photo.material.color.set(0xededed);
@@ -514,7 +528,7 @@ export function createTreePhotos(scene, initialItems, { onTextureLoad, textures,
         const absRel = Math.abs(rel);
         const isCenter = Math.max(0, 1 - absRel * 1.15);
 
-        const arcAngle = GALLERY_CENTER_ANGLE + rel * 0.42;
+        const arcAngle = GALLERY_CENTER_ANGLE + rel * Math.min(.42, TAU/count);
         const arcRadius = GALLERY_RADIUS + isCenter * 1.05 - Math.min(absRel, 2.5) * 0.25 + (isHovered ? 0.25 : 0);
         galleryPos.set(
           Math.cos(arcAngle) * arcRadius,
@@ -533,7 +547,7 @@ export function createTreePhotos(scene, initialItems, { onTextureLoad, textures,
         galleryQuat.copy(lookDummy.quaternion);
 
         // 3. Hero 3D Rose-Gold Heart Wall pose
-        const slot = HEART_SLOTS[visIdx % HEART_SLOTS.length];
+        const slot = count > HEART_SLOTS.length ? expandedHeart[visIdx] : HEART_SLOTS[visIdx];
         const hbScale = 1 + heartbeat * 0.016 * motionScale;
         heartPos.set(
           HEART_CENTER.x + slot.x * hbScale,
@@ -569,7 +583,7 @@ export function createTreePhotos(scene, initialItems, { onTextureLoad, textures,
 
         const galleryScale = 0.86 + isCenter * 0.72 + (isHovered ? 0.10 : 0);
         const heartScale = slot.scale * (isHovered ? 1.14 : 1.0);
-        const treeScale = isHovered ? 0.84 : isSelected ? 0.78 : 0.62;
+        const treeScale = isHovered ? 0.84 : isSelected ? 0.78 : 0.68;
         const baseTargetScale = treeScale + (galleryScale - treeScale) * galleryMorph;
         const targetScale = baseTargetScale + (heartScale - baseTargetScale) * heartWallMorph;
         data.scale = damp(data.scale, targetScale, 8.5, dt);
