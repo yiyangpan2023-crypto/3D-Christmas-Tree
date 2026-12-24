@@ -19,13 +19,17 @@ export async function unlockAlbum(secret) {
   const revisionPlain=await crypto.subtle.decrypt({name:'AES-GCM',iv:revisionPack.slice(0,12),additionalData:enc.encode('Christmas 2026 revision 2')},key,revisionPack.slice(12));
   const revision=JSON.parse(new TextDecoder().decode(revisionPlain));
   data.photos.push(...revision.extraPhotos);
-  const end=35;
+  const end=43;
   const extras=await Promise.all(Array.from({length:end-30},(_,i)=>i+31).map(async n=>{
     const r=await fetch(new URL(`album/extra-${n}`,document.baseURI),{cache:'no-cache'});if(!r.ok)throw new Error('回忆照片加载失败');
     const pack=new Uint8Array(await r.arrayBuffer());
     const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:pack.slice(0,12),additionalData:enc.encode(`Christmas 2026 extra ${n}`)},key,pack.slice(12));
     return JSON.parse(new TextDecoder().decode(plain));
   }));data.photos.push(...extras);Object.assign(data,{heading:revision.heading,salutation:revision.salutation,letter:revision.letter,sign:revision.sign,signline:revision.signline,cover:URL.createObjectURL(new Blob([decode64(revision.cover)],{type:'image/webp'}))});
+  const titleResponse=await fetch(new URL('album/titles-v1',document.baseURI),{cache:'no-cache'});if(!titleResponse.ok)throw new Error('标题加载失败');
+  const titlesPack=new Uint8Array(await titleResponse.arrayBuffer());
+  const titlesPlain=await crypto.subtle.decrypt({name:'AES-GCM',iv:titlesPack.slice(0,12),additionalData:enc.encode('Christmas 2026 title overrides')},key,titlesPack.slice(12));
+  const titles=JSON.parse(new TextDecoder().decode(titlesPlain));for(const photo of data.photos) if(titles[photo.id])photo.title=titles[photo.id];
   PHOTOS.splice(0,PHOTOS.length,...data.photos.map(({jpeg,...item})=>({...item,src:URL.createObjectURL(new Blob([decode64(jpeg)],{type:'image/jpeg'}))})));
   return data;
 }
