@@ -19,7 +19,7 @@ export async function unlockAlbum(secret) {
   const revisionPlain=await crypto.subtle.decrypt({name:'AES-GCM',iv:revisionPack.slice(0,12),additionalData:enc.encode('Christmas 2026 revision 2')},key,revisionPack.slice(12));
   const revision=JSON.parse(new TextDecoder().decode(revisionPlain));
   data.photos.push(...revision.extraPhotos);
-  const end=43;
+  const end=50;
   const extras=await Promise.all(Array.from({length:end-30},(_,i)=>i+31).map(async n=>{
     const r=await fetch(new URL(`album/extra-${n}`,document.baseURI),{cache:'no-cache'});if(!r.ok)throw new Error('回忆照片加载失败');
     const pack=new Uint8Array(await r.arrayBuffer());
@@ -34,6 +34,9 @@ export async function unlockAlbum(secret) {
   const coverPack=new Uint8Array(await coverResponse.arrayBuffer());
   const coverBytes=await crypto.subtle.decrypt({name:'AES-GCM',iv:coverPack.slice(0,12),additionalData:enc.encode('Christmas 2026 cover v2')},key,coverPack.slice(12));
   URL.revokeObjectURL(data.cover);data.cover=URL.createObjectURL(new Blob([coverBytes],{type:'image/jpeg'}));
+  const codaResponse=await fetch(new URL('album/letter-coda-v1',document.baseURI),{cache:'no-cache'});if(!codaResponse.ok)throw new Error('信件加载失败');
+  const codaPack=new Uint8Array(await codaResponse.arrayBuffer());
+  const codaBytes=await crypto.subtle.decrypt({name:'AES-GCM',iv:codaPack.slice(0,12),additionalData:enc.encode('Christmas 2026 letter coda')},key,codaPack.slice(12));data.letter.push(new TextDecoder().decode(codaBytes));
   PHOTOS.splice(0,PHOTOS.length,...data.photos.map(({jpeg,...item})=>({...item,src:URL.createObjectURL(new Blob([decode64(jpeg)],{type:'image/jpeg'}))})));
   return data;
 }
