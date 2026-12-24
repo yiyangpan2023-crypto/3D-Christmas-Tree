@@ -19,7 +19,7 @@ export async function unlockAlbum(secret) {
   const revisionPlain=await crypto.subtle.decrypt({name:'AES-GCM',iv:revisionPack.slice(0,12),additionalData:enc.encode('Christmas 2026 revision 2')},key,revisionPack.slice(12));
   const revision=JSON.parse(new TextDecoder().decode(revisionPlain));
   data.photos.push(...revision.extraPhotos);
-  const end=33;
+  const end=35;
   const extras=await Promise.all(Array.from({length:end-30},(_,i)=>i+31).map(async n=>{
     const r=await fetch(new URL(`album/extra-${n}`,document.baseURI),{cache:'no-cache'});if(!r.ok)throw new Error('回忆照片加载失败');
     const pack=new Uint8Array(await r.arrayBuffer());
